@@ -1,0 +1,47 @@
+import requests
+import xml.etree.ElementTree as ET
+
+# 1. 공공데이터 포털에서 발급받은 본인의 인증키
+service_key = '1a10badc8e7f0623a5db101c1f12e6eb6353993911572f56fd24fd6a0a21febd'
+
+def get_post_tracking(regi_no):
+    """
+    우체국 등기번호를 입력받아 현재 배송 상태를 출력하는 함수
+    """
+    # 2. 우체국 종적조회 API URL
+    url = 'http://openapi.epost.go.kr/trace/retrieveLotTraceService/retrieveLotTraceService/getDomesticTraceInfo'
+    
+    # 3. 요청 파라미터 설정
+    params = {
+        'serviceKey': service_key,
+        'rgistNo': regi_no  # 13자리 등기번호
+    }
+
+    try:
+        # 4. API 호출
+        response = requests.get(url, params=params)
+        
+        # 5. XML 데이터 파싱 (우체국 API는 XML 형식을 사용함)
+        root = ET.fromstring(response.text)
+        
+        # 6. 주요 정보 추출 및 출력
+        # 성공 시 <dlvySttus> 태그에 배송 상태가 담김
+        status = root.find('.//dlvySttus')
+        sender = root.find('.//sendNm')
+        receiver = root.find('.//recevNm')
+
+        if status is not None:
+            print(f"--- 조회 결과 ---")
+            print(f"발송인: {sender.text}")
+            print(f"수취인: {receiver.text}")
+            print(f"배송 상태: {status.text}")
+        else:
+            print("조회 결과가 없습니다. 등기번호를 확인하세요.")
+
+    except Exception as e:
+        print(f"오류가 발생했습니다: {e}")
+
+# 7. 실행 테스트 (실제 등기번호 13자리를 넣어서 테스트해보세요)
+if __name__ == "__main__":
+    test_number = '1234567890123'  # 테스트용 번호
+    get_post_tracking(test_number)

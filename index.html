@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>우체국 택배 종적 조회</title>
+    <style>
+        body { font-family: 'Malgun Gothic', sans-serif; background: #f4f4f4; text-align: center; padding: 50px; }
+        .container { background: white; padding: 30px; border-radius: 15px; display: inline-block; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        input { padding: 12px; width: 250px; border: 1px solid #ddd; border-radius: 5px; }
+        button { padding: 12px 20px; background: #e60024; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; }
+        #result { margin-top: 25px; text-align: left; line-height: 1.6; }
+        .status-box { border-left: 5px solid #e60024; padding-left: 15px; background: #fff8f8; padding: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📮 우체국 택배 조회</h1>
+        <p>등기번호 13자리를 입력하세요.</p>
+        <input type="text" id="regiNo" placeholder="예: 1234567890123">
+        <button onclick="getTracking()">조회하기</button>
+        <div id="result">조회 결과가 여기에 표시됩니다.</div>
+    </div>
+
+    <script>
+        async function getTracking() {
+            const key = '1a10badc8e7f0623a5db101c1f12e6eb6353993911572f56fd24fd6a0a21febd';
+            const regiNo = document.getElementById('regiNo').value;
+            const resultDiv = document.getElementById('result');
+
+            if(regiNo.length !== 13) {
+                alert("등기번호 13자리를 정확히 입력해주세요.");
+                return;
+            }
+
+            resultDiv.innerText = "조회 중...";
+
+            // 우체국 API 호출 URL
+            const url = `https://cors-anywhere.herokuapp.com/http://openapi.epost.go.kr/trace/retrieveLotTraceService/retrieveLotTraceService/getDomesticTraceInfo?serviceKey=${key}&rgistNo=${regiNo}`;
+
+            try {
+                const response = await fetch(url);
+                const text = await response.text();
+                
+                // XML 데이터 파싱
+                const parser = new DOMParser();
+                const xmlDoc = parser.parseFromString(text, "text/xml");
+                
+                // 주요 정보 추출
+                const sender = xmlDoc.getElementsByTagName("sendNm")[0]?.textContent || "정보 없음";
+                const receiver = xmlDoc.getElementsByTagName("recevNm")[0]?.textContent || "정보 없음";
+                const status = xmlDoc.getElementsByTagName("dlvySttus")[0]?.textContent || "조회된 정보가 없습니다.";
+
+                resultDiv.innerHTML = `
+                    <div class="status-box">
+                        <strong>발송인:</strong> ${sender}<br>
+                        <strong>수취인:</strong> ${receiver}<br>
+                        <strong>현재 상태:</strong> <span style="color:red">${status}</span>
+                    </div>
+                `;
+            } catch (e) {
+                resultDiv.innerText = "오류 발생! 등기번호를 확인하거나 잠시 후 다시 시도하세요.";
+                console.error(e);
+            }
+        }
+    </script>
+</body>
+</html>
